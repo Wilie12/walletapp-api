@@ -22,7 +22,6 @@ public class KeycloakRealmRoleConverter implements Converter<Jwt, Collection<Gra
                 .orElseGet(Collections::emptyList);
     }
 
-    @SuppressWarnings("unchecked")
     private Collection<GrantedAuthority> extractRoles(Map<String, Object> realmAccess) {
         return Optional.ofNullable(realmAccess.get(ROLES_CLAIM))
                 .filter(Collection.class::isInstance)

@@ -73,7 +73,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-walletapp_db}
       POSTGRES_USER: ${POSTGRES_USER:-wallet_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wallet_secret_password}
-      JWKS_ISSUER_URI: ${JWKS_ISSUER_URI:-http://keycloak:8080/realms/walletapp-realm}
+      JWKS_ISSUER_URI: ${JWKS_ISSUER_URI:-http://keycloak:8081/realms/walletapp-realm}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: ${JWKS_SET_URI:-http://keycloak:8080/realms/walletapp-realm/protocol/openid-connect/certs}
       APP_SECURITY_RATE_LIMIT_ENABLED: ${APP_SECURITY_RATE_LIMIT_ENABLED:-true}
       APP_SECURITY_RATE_LIMIT_CAPACITY: ${APP_SECURITY_RATE_LIMIT_CAPACITY:-10}
       APP_SECURITY_RATE_LIMIT_REFILL_TOKENS: ${APP_SECURITY_RATE_LIMIT_REFILL_TOKENS:-10}
