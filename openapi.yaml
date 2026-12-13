@@ -11,7 +11,7 @@ info:
     - **BOPLA / Mass Assignment Immunity**: Immutable Java Record DTOs with strict Jakarta Bean Validation and asymmetric MapStruct projections (OWASP API3).
     - **In-Memory Token Bucket Rate Limiting**: Differentiated request costs ($K \in \{1, 2, 5\}$) via Bucket4j returning HTTP `429 Too Many Requests` with `Retry-After` headers (OWASP API4).
     - **ACID Concurrency & Deadlock Prevention**: PostgreSQL `PESSIMISTIC_WRITE` (`SELECT ... FOR UPDATE`) with deterministic ascending UUID lock ordering and `Idempotency-Key` enforcement (OWASP API6).
-    - **RFC 7807 Problem Details**: Standardized error responses (`application/problem+json`) with zero stack-trace leakage (OWASP API8).
+    - **RFC 7807 Problem Details & RFC 6750**: Standardized error responses (`application/problem+json`) with zero stack-trace leakage for application and access errors (`400`, `403`, `404`, `409`, `422`, `429`, `500`), complemented by RFC 6750 `WWW-Authenticate` challenges for filter-level `401 Unauthorized` responses (OWASP API8).
   contact:
     name: Wilie12
 
@@ -507,6 +507,12 @@ components:
         type: integer
         example: 6
 
+    WWWAuthenticate:
+      description: OAuth 2.0 Bearer Token authentication challenge (RFC 6750) returned when the JWT is missing, expired, or invalid
+      schema:
+        type: string
+        example: 'Bearer error="invalid_token", error_description="An error occurred while attempting to decode the Jwt"'
+
   schemas:
     WalletStatus:
       type: string
@@ -864,11 +870,10 @@ components:
             $ref: '#/components/schemas/ProblemDetail'
 
     UnauthorizedError:
-      description: Unauthorized – Missing, expired, or invalid RS256 JWT token (RFC 7807)
-      content:
-        application/problem+json:
-          schema:
-            $ref: '#/components/schemas/ProblemDetail'
+      description: Unauthorized – Missing, expired, or invalid RS256 JWT token; inspect `WWW-Authenticate` header (RFC 6750)
+      headers:
+        WWW-Authenticate:
+          $ref: '#/components/headers/WWWAuthenticate'
 
     ForbiddenError:
       description: Forbidden – BOLA/IDOR ownership violation or insufficient RBAC role (BFLA) (RFC 7807)
