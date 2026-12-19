@@ -65,7 +65,7 @@ public class TransactionConcurrencyIntegrationTest extends BaseIntegrationTest {
         RequesterContext senderRequester = new RequesterContext(senderOwnerId, AccessLevel.STANDARD);
 
         Wallet senderWallet = Wallet.createDefault(senderOwnerId, now);
-        senderWallet.credit(new BigDecimal("100.0000"));
+        senderWallet.credit(new BigDecimal("100.0000"), now);
         walletRepository.saveAndFlush(senderWallet);
 
         Wallet recipientWallet = Wallet.createDefault(recipientOwnerId, now);
@@ -143,11 +143,11 @@ public class TransactionConcurrencyIntegrationTest extends BaseIntegrationTest {
         RequesterContext requesterB = new RequesterContext(ownerB, AccessLevel.STANDARD);
 
         Wallet walletA = Wallet.createDefault(ownerA, now);
-        walletA.credit(new BigDecimal("500.0000"));
+        walletA.credit(new BigDecimal("500.0000"), now);
         walletRepository.saveAndFlush(walletA);
 
         Wallet walletB = Wallet.createDefault(ownerB, now);
-        walletB.credit(new BigDecimal("500.0000"));
+        walletB.credit(new BigDecimal("500.0000"), now);
         walletRepository.saveAndFlush(walletB);
 
         int transfersPerDirection = 5;

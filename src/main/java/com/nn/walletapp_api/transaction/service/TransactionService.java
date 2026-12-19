@@ -59,16 +59,17 @@ public class TransactionService {
         long sequenceNumber = transactionRepository.getNextReferenceSequenceValue();
         String referenceNumber = Transaction.formatReferenceNumber(sequenceNumber);
 
+        Instant now = Instant.now(clock);
         Transaction transaction = Transaction.createTopUp(
                 referenceNumber,
                 idempotencyKey,
                 wallet.getId(),
                 request.amount(),
                 request.description(),
-                Instant.now(clock)
+                now
         );
 
-        wallet.credit(request.amount());
+        wallet.credit(request.amount(), now);
         transaction.markCompleted();
 
         Transaction savedTransaction = transactionRepository.save(transaction);
@@ -112,6 +113,7 @@ public class TransactionService {
         long sequenceNumber = transactionRepository.getNextReferenceSequenceValue();
         String referenceNumber = Transaction.formatReferenceNumber(sequenceNumber);
 
+        Instant now = Instant.now(clock);
         Transaction transaction = Transaction.createTransfer(
                 referenceNumber,
                 idempotencyKey,
@@ -119,11 +121,11 @@ public class TransactionService {
                 recipientWallet.getId(),
                 request.amount(),
                 request.description(),
-                Instant.now(clock)
+                now
         );
 
-        senderWallet.debit(request.amount());
-        recipientWallet.credit(request.amount());
+        senderWallet.debit(request.amount(), now);
+        recipientWallet.credit(request.amount(), now);
         transaction.markCompleted();
 
         Transaction savedTransaction = transactionRepository.save(transaction);

@@ -62,7 +62,7 @@ public class WalletService {
 
         Wallet wallet = getValidatedWallet(walletId, requester);
         wallet.verifyOwnership(requester.userId());
-        wallet.updateLabel(request.label());
+        wallet.updateLabel(request.label(), Instant.now(clock));
 
         return walletMapper.toResponse(wallet);
     }
@@ -85,10 +85,11 @@ public class WalletService {
         Wallet wallet = walletRepository.findById(walletId)
                 .orElseThrow(() -> new WalletNotFoundException(walletId));
 
+        Instant now = Instant.now(clock);
         if (WalletStatus.LOCKED.equals(request.status())) {
-            wallet.lock();
+            wallet.lock(now);
         } else {
-            wallet.unlock();
+            wallet.unlock(now);
         }
 
         log.info("Updated wallet {} status to {}", walletId, wallet.getStatus());
