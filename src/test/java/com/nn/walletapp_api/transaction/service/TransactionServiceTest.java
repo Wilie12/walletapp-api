@@ -211,7 +211,7 @@ public class TransactionServiceTest {
         UUID userId = UUID.randomUUID();
         RequesterContext requester = new RequesterContext(userId, AccessLevel.STANDARD);
         Wallet lockedWallet = Wallet.createDefault(userId, FIXED_INSTANT);
-        lockedWallet.lock();
+        lockedWallet.lock(FIXED_INSTANT);
         UUID walletId = lockedWallet.getId();
         UUID idempotencyKey = UUID.randomUUID();
         TopUpRequest request = new TopUpRequest(walletId, new BigDecimal("100.0000"), "Top-up on locked wallet");
@@ -373,7 +373,7 @@ public class TransactionServiceTest {
         RequesterContext requester = new RequesterContext(senderOwnerId, AccessLevel.STANDARD);
 
         Wallet senderWallet = Wallet.createDefault(senderOwnerId, FIXED_INSTANT);
-        senderWallet.credit(new BigDecimal("40.0000"));
+        senderWallet.credit(new BigDecimal("40.0000"), FIXED_INSTANT);
         Wallet recipientWallet = Wallet.createDefault(recipientOwnerId, FIXED_INSTANT);
 
         UUID idempotencyKey = UUID.randomUUID();
@@ -410,7 +410,7 @@ public class TransactionServiceTest {
         RequesterContext attackerContext = new RequesterContext(attackerId, AccessLevel.STANDARD);
 
         Wallet victimSenderWallet = Wallet.createDefault(victimOwnerId, FIXED_INSTANT);
-        victimSenderWallet.credit(new BigDecimal("500.0000"));
+        victimSenderWallet.credit(new BigDecimal("500.0000"), FIXED_INSTANT);
         Wallet attackerRecipientWallet = Wallet.createDefault(attackerId, FIXED_INSTANT);
 
         UUID idempotencyKey = UUID.randomUUID();
@@ -446,9 +446,9 @@ public class TransactionServiceTest {
         RequesterContext requester = new RequesterContext(senderOwnerId, AccessLevel.STANDARD);
 
         Wallet senderWallet = Wallet.createDefault(senderOwnerId, FIXED_INSTANT);
-        senderWallet.credit(new BigDecimal("200.0000"));
+        senderWallet.credit(new BigDecimal("200.0000"), FIXED_INSTANT);
         Wallet lockedRecipientWallet = Wallet.createDefault(recipientOwnerId, FIXED_INSTANT);
-        lockedRecipientWallet.lock();
+        lockedRecipientWallet.lock(FIXED_INSTANT);
 
         UUID idempotencyKey = UUID.randomUUID();
         TransferRequest request = new TransferRequest(
@@ -751,7 +751,7 @@ public class TransactionServiceTest {
         Wallet wallet = Wallet.createDefault(ownerSub, FIXED_INSTANT);
         ReflectionTestUtils.setField(wallet, "id", walletId);
         if (initialBalance.compareTo(BigDecimal.ZERO) > 0) {
-            wallet.credit(initialBalance);
+            wallet.credit(initialBalance, FIXED_INSTANT);
         }
         return wallet;
     }

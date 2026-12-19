@@ -94,13 +94,16 @@ public class Wallet {
         return createNew(ownerSub, DEFAULT_LABEL, creationInstant);
     }
 
-    public void credit(BigDecimal amount) {
+    public void credit(BigDecimal amount, Instant updatedAt) {
+        Objects.requireNonNull(updatedAt, "updatedAt must not be null");
         ensureActiveState("credit");
         BigDecimal validatedAmount = validatePositiveAmount(amount);
         this.balance = this.balance.add(validatedAmount);
+        this.updatedAt = updatedAt;
     }
 
-    public void debit(BigDecimal amount) {
+    public void debit(BigDecimal amount, Instant updatedAt) {
+        Objects.requireNonNull(updatedAt, "updatedAt must not be null");
         ensureActiveState("debit");
         BigDecimal validatedAmount = validatePositiveAmount(amount);
 
@@ -111,28 +114,35 @@ public class Wallet {
             );
         }
         this.balance = this.balance.subtract(validatedAmount);
+        this.updatedAt = updatedAt;
     }
 
-    public void lock() {
+    public void lock(Instant updatedAt) {
+        Objects.requireNonNull(updatedAt, "updatedAt must not be null");
         if (isLocked()) {
             throw new WalletLockedException("Wallet is already locked with ID: " + this.id);
         }
         this.status = WalletStatus.LOCKED;
+        this.updatedAt = updatedAt;
     }
 
-    public void unlock() {
+    public void unlock(Instant updatedAt) {
+        Objects.requireNonNull(updatedAt, "updatedAt must not be null");
         if (isActive()) {
             throw new IllegalStateException("Wallet is already active with ID: " + this.id);
         }
         this.status = WalletStatus.ACTIVE;
+        this.updatedAt = updatedAt;
     }
 
-    public void updateLabel(String newLabel) {
+    public void updateLabel(String newLabel, Instant updatedAt) {
+        Objects.requireNonNull(updatedAt, "updatedAt must not be null");
         ensureActiveState("update label");
         this.label = Optional.ofNullable(newLabel)
                 .map(String::trim)
                 .filter(l -> !l.isBlank())
                 .orElseThrow(() -> new IllegalArgumentException("Wallet label must not be null or blank"));
+        this.updatedAt = updatedAt;
     }
 
     public void verifyOwnership(UUID requesterId) {

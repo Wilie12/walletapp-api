@@ -61,32 +61,37 @@ public class WalletTest {
     @DisplayName("Should credit active wallet with positive amount and respect scale of 4")
     void shouldCreditActiveWallet() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
+        Instant creationTime = Instant.now(fixedClock);
+        Instant updateTime = creationTime.plusSeconds(60);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), creationTime);
         BigDecimal creditAmount = new BigDecimal("150.25");
 
         // when
-        wallet.credit(creditAmount);
+        wallet.credit(creditAmount, updateTime);
 
         // then
         assertThat(wallet.getBalance()).isEqualByComparingTo(new BigDecimal("150.2500"));
+        assertThat(wallet.getUpdatedAt()).isEqualTo(updateTime);
+        assertThat(wallet.getCreatedAt()).isEqualTo(creationTime);
     }
 
     @Test
     @DisplayName("Should throw InvalidAmountException when crediting with zero or negative amount")
     void shouldRejectCreditWithZeroOrNegativeAmount() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
+        Instant now = Instant.now(fixedClock);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), now);
 
         // when & then
-        assertThatThrownBy(() -> wallet.credit(BigDecimal.ZERO))
+        assertThatThrownBy(() -> wallet.credit(BigDecimal.ZERO, now))
                 .isInstanceOf(InvalidAmountException.class)
                 .hasMessageContaining("strictly positive");
 
-        assertThatThrownBy(() -> wallet.credit(new BigDecimal("-10.00")))
+        assertThatThrownBy(() -> wallet.credit(new BigDecimal("-10.00"), now))
                 .isInstanceOf(InvalidAmountException.class)
                 .hasMessageContaining("strictly positive");
 
-        assertThatThrownBy(() -> wallet.credit(null))
+        assertThatThrownBy(() -> wallet.credit(null, now))
                 .isInstanceOf(InvalidAmountException.class)
                 .hasMessageContaining("strictly positive");
     }
@@ -95,11 +100,12 @@ public class WalletTest {
     @DisplayName("Should throw WalletLockedException when crediting locked wallet")
     void shouldRejectCreditOnLockedWallet() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
-        wallet.lock();
+        Instant now = Instant.now(fixedClock);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), now);
+        wallet.lock(now);
 
         // when & then
-        assertThatThrownBy(() -> wallet.credit(new BigDecimal("50.00")))
+        assertThatThrownBy(() -> wallet.credit(new BigDecimal("50.00"), now))
                 .isInstanceOf(WalletLockedException.class)
                 .hasMessageContaining("in LOCKED state");
     }
@@ -108,14 +114,18 @@ public class WalletTest {
     @DisplayName("Should debit active wallet when sufficient funds are available")
     void shouldDebitActiveWalletWithSufficientFunds() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
-        wallet.credit(new BigDecimal("100.0000"));
+        Instant creationTime = Instant.now(fixedClock);
+        Instant updateTime = creationTime.plusSeconds(60);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), creationTime);
+        wallet.credit(new BigDecimal("100.0000"), creationTime);
 
         // when
-        wallet.debit(new BigDecimal("40.5000"));
+        wallet.debit(new BigDecimal("40.5000"), updateTime);
 
         // then
         assertThat(wallet.getBalance()).isEqualByComparingTo(new BigDecimal("59.5000"));
+        assertThat(wallet.getUpdatedAt()).isEqualTo(updateTime);
+        assertThat(wallet.getCreatedAt()).isEqualTo(creationTime);
     }
 
     @Test
@@ -123,10 +133,11 @@ public class WalletTest {
     void shouldRejectDebitWhenInsufficientFunds() {
         // given
         Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
-        wallet.credit(new BigDecimal("20.0000"));
+        Instant now = Instant.now(fixedClock);
+        wallet.credit(new BigDecimal("20.0000"), now);
 
         // when & then
-        assertThatThrownBy(() -> wallet.debit(new BigDecimal("25.0000")))
+        assertThatThrownBy(() -> wallet.debit(new BigDecimal("25.0000"), now))
                 .isInstanceOf(InsufficientFundsException.class)
                 .hasMessageContaining("Insufficient funds");
     }
@@ -136,16 +147,17 @@ public class WalletTest {
     void shouldRejectDebitWithInvalidAmount() {
         // given
         Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
-        wallet.credit(new BigDecimal("100.0000"));
+        Instant now = Instant.now(fixedClock);
+        wallet.credit(new BigDecimal("100.0000"), now);
 
         // when & then
-        assertThatThrownBy(() -> wallet.debit(BigDecimal.ZERO))
+        assertThatThrownBy(() -> wallet.debit(BigDecimal.ZERO, now))
                 .isInstanceOf(InvalidAmountException.class);
 
-        assertThatThrownBy(() -> wallet.debit(new BigDecimal("-5.00")))
+        assertThatThrownBy(() -> wallet.debit(new BigDecimal("-5.00"), now))
                 .isInstanceOf(InvalidAmountException.class);
 
-        assertThatThrownBy(() -> wallet.debit(null))
+        assertThatThrownBy(() -> wallet.debit(null, now))
                 .isInstanceOf(InvalidAmountException.class);
     }
 
@@ -154,11 +166,12 @@ public class WalletTest {
     void shouldRejectDebitOnLockedWallet() {
         // given
         Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
-        wallet.credit(new BigDecimal("100.0000"));
-        wallet.lock();
+        Instant now = Instant.now(fixedClock);
+        wallet.credit(new BigDecimal("100.0000"), now);
+        wallet.lock(now);
 
         // when & then
-        assertThatThrownBy(() -> wallet.debit(new BigDecimal("50.0000")))
+        assertThatThrownBy(() -> wallet.debit(new BigDecimal("50.0000"), now))
                 .isInstanceOf(WalletLockedException.class)
                 .hasMessageContaining("in LOCKED state");
     }
@@ -167,32 +180,38 @@ public class WalletTest {
     @DisplayName("Should transition state between ACTIVE and LOCKED")
     void shouldTransitionStateCorrectly() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
+        Instant creationTime = Instant.now(fixedClock);
+        Instant lockTime = creationTime.plusSeconds(30);
+        Instant unlockTime = creationTime.plusSeconds(60);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), creationTime);
 
         // when
-        wallet.lock();
+        wallet.lock(lockTime);
 
         // then
         assertThat(wallet.getStatus()).isEqualTo(WalletStatus.LOCKED);
         assertThat(wallet.isLocked()).isTrue();
+        assertThat(wallet.getUpdatedAt()).isEqualTo(lockTime);
 
         // when
-        wallet.unlock();
+        wallet.unlock(unlockTime);
 
         // then
         assertThat(wallet.getStatus()).isEqualTo(WalletStatus.ACTIVE);
         assertThat(wallet.isActive()).isTrue();
+        assertThat(wallet.getUpdatedAt()).isEqualTo(unlockTime);
     }
 
     @Test
     @DisplayName("Should throw WalletLockedException when locking already locked wallet")
     void shouldRejectLockingWhenAlreadyLocked() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
-        wallet.lock();
+        Instant now = Instant.now(fixedClock);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), now);
+        wallet.lock(now);
 
         // when & then
-        assertThatThrownBy(wallet::lock)
+        assertThatThrownBy(() -> wallet.lock(now))
                 .isInstanceOf(WalletLockedException.class)
                 .hasMessageContaining("already locked");
     }
@@ -201,10 +220,11 @@ public class WalletTest {
     @DisplayName("Should throw IllegalStateException when unlocking already active wallet")
     void shouldRejectUnlockingWhenAlreadyActive() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
+        Instant now = Instant.now(fixedClock);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), now);
 
         // when & then
-        assertThatThrownBy(wallet::unlock)
+        assertThatThrownBy(() -> wallet.unlock(now))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already active");
     }
@@ -213,24 +233,29 @@ public class WalletTest {
     @DisplayName("Should update label on active wallet and trim whitespace")
     void shouldUpdateLabelOnActiveWallet() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
+        Instant creationTime = Instant.now(fixedClock);
+        Instant updateTime = creationTime.plusSeconds(60);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), creationTime);
 
         // when
-        wallet.updateLabel("  Travel Expenses  ");
+        wallet.updateLabel("  Travel Expenses  ", updateTime);
 
         // then
         assertThat(wallet.getLabel()).isEqualTo("Travel Expenses");
+        assertThat(wallet.getUpdatedAt()).isEqualTo(updateTime);
+        assertThat(wallet.getCreatedAt()).isEqualTo(creationTime);
     }
 
     @Test
     @DisplayName("Should throw WalletLockedException when updating label on locked wallet")
     void shouldRejectLabelUpdateOnLockedWallet() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
-        wallet.lock();
+        Instant now = Instant.now(fixedClock);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), now);
+        wallet.lock(now);
 
         // when & then
-        assertThatThrownBy(() -> wallet.updateLabel("New Label"))
+        assertThatThrownBy(() -> wallet.updateLabel("New Label", now))
                 .isInstanceOf(WalletLockedException.class)
                 .hasMessageContaining("in LOCKED state");
     }
@@ -239,13 +264,14 @@ public class WalletTest {
     @DisplayName("Should throw IllegalArgumentException when updating label with null or blank value")
     void shouldRejectBlankLabelUpdate() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), Instant.now(fixedClock));
+        Instant now = Instant.now(fixedClock);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), now);
 
         // when & then
-        assertThatThrownBy(() -> wallet.updateLabel(null))
+        assertThatThrownBy(() -> wallet.updateLabel(null, now))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        assertThatThrownBy(() -> wallet.updateLabel("    "))
+        assertThatThrownBy(() -> wallet.updateLabel("    ", now))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

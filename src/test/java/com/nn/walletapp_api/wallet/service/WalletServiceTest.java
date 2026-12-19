@@ -206,7 +206,8 @@ public class WalletServiceTest {
         // given
         UUID ownerId = UUID.randomUUID();
         RequesterContext ownerContext = new RequesterContext(ownerId, AccessLevel.STANDARD);
-        Wallet wallet = Wallet.createDefault(ownerId, FIXED_INSTANT);
+        Instant initialTimestamp = FIXED_INSTANT.minusSeconds(60);
+        Wallet wallet = Wallet.createDefault(ownerId, initialTimestamp);
         UUID walletId = wallet.getId();
         WalletUpdateRequest updateRequest = new WalletUpdateRequest("Holiday Savings");
 
@@ -219,6 +220,9 @@ public class WalletServiceTest {
         // then
         assertThat(wallet.getLabel()).isEqualTo("Holiday Savings");
         assertThat(result.label()).isEqualTo("Holiday Savings");
+        assertThat(wallet.getCreatedAt()).isEqualTo(initialTimestamp);
+        assertThat(wallet.getUpdatedAt()).isEqualTo(FIXED_INSTANT);
+        assertThat(result.updatedAt()).isEqualTo(FIXED_INSTANT);
         then(walletRepository).should().findById(walletId);
         then(walletRepository).should(never()).save(any(Wallet.class));
         then(walletMapper).should().toResponse(wallet);
@@ -231,7 +235,7 @@ public class WalletServiceTest {
         UUID ownerId = UUID.randomUUID();
         RequesterContext ownerContext = new RequesterContext(ownerId, AccessLevel.STANDARD);
         Wallet lockedWallet = Wallet.createDefault(ownerId, FIXED_INSTANT);
-        lockedWallet.lock();
+        lockedWallet.lock(FIXED_INSTANT);
         UUID walletId = lockedWallet.getId();
         WalletUpdateRequest updateRequest = new WalletUpdateRequest("Attempted Label Change");
 
@@ -303,7 +307,8 @@ public class WalletServiceTest {
     @DisplayName("Should lock active wallet and rely on Hibernate dirty checking")
     void shouldLockActiveWallet() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), FIXED_INSTANT);
+        Instant initialTimestamp = FIXED_INSTANT.minusSeconds(60);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), initialTimestamp);
         UUID walletId = wallet.getId();
         WalletStatusUpdateRequest request = new WalletStatusUpdateRequest(WalletStatus.LOCKED);
 
@@ -316,6 +321,9 @@ public class WalletServiceTest {
         // then
         assertThat(wallet.getStatus()).isEqualTo(WalletStatus.LOCKED);
         assertThat(result.status()).isEqualTo(WalletStatus.LOCKED);
+        assertThat(wallet.getCreatedAt()).isEqualTo(initialTimestamp);
+        assertThat(wallet.getUpdatedAt()).isEqualTo(FIXED_INSTANT);
+        assertThat(result.updatedAt()).isEqualTo(FIXED_INSTANT);
         then(walletRepository).should().findById(walletId);
         then(walletRepository).should(never()).save(any(Wallet.class));
         then(walletMapper).should().toResponse(wallet);
@@ -325,8 +333,9 @@ public class WalletServiceTest {
     @DisplayName("Should unlock locked wallet and rely on Hibernate dirty checking")
     void shouldUnlockLockedWallet() {
         // given
-        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), FIXED_INSTANT);
-        wallet.lock();
+        Instant initialTimestamp = FIXED_INSTANT.minusSeconds(60);
+        Wallet wallet = Wallet.createDefault(UUID.randomUUID(), initialTimestamp);
+        wallet.lock(initialTimestamp);
         UUID walletId = wallet.getId();
         WalletStatusUpdateRequest request = new WalletStatusUpdateRequest(WalletStatus.ACTIVE);
 
@@ -339,6 +348,9 @@ public class WalletServiceTest {
         // then
         assertThat(wallet.getStatus()).isEqualTo(WalletStatus.ACTIVE);
         assertThat(result.status()).isEqualTo(WalletStatus.ACTIVE);
+        assertThat(wallet.getCreatedAt()).isEqualTo(initialTimestamp);
+        assertThat(wallet.getUpdatedAt()).isEqualTo(FIXED_INSTANT);
+        assertThat(result.updatedAt()).isEqualTo(FIXED_INSTANT);
         then(walletRepository).should().findById(walletId);
         then(walletRepository).should(never()).save(any(Wallet.class));
         then(walletMapper).should().toResponse(wallet);
@@ -349,7 +361,7 @@ public class WalletServiceTest {
     void shouldThrowWalletLockedExceptionWhenLockingAlreadyLockedWallet() {
         // given
         Wallet wallet = Wallet.createDefault(UUID.randomUUID(), FIXED_INSTANT);
-        wallet.lock();
+        wallet.lock(FIXED_INSTANT);
         UUID walletId = wallet.getId();
         WalletStatusUpdateRequest request = new WalletStatusUpdateRequest(WalletStatus.LOCKED);
 

@@ -25,6 +25,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -75,7 +76,7 @@ public class WalletAuditIntegrationTest extends BaseIntegrationTest {
         // 2. User credits wallet balance within a new transaction (Revision 2 - MOD)
         transactionTemplate.executeWithoutResult(status -> {
             Wallet wallet = walletRepository.findById(walletId).orElseThrow();
-            wallet.credit(new BigDecimal("250.5000"));
+            wallet.credit(new BigDecimal("250.5000"), Instant.now(clock));
         });
 
         // 3. Admin locks the wallet (Revision 3 - MOD)

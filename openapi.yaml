@@ -21,9 +21,9 @@ servers:
 
 tags:
   - name: Wallets
-    description: Standard user wallet provisioning, retrieval, and label management (`ROLE_USER`)
+    description: Authenticated user wallet provisioning, retrieval, and label management (`isAuthenticated()`)
   - name: Transactions
-    description: Atomic financial top-ups, deadlock-free P2P transfers, and transaction ledger queries (`ROLE_USER`)
+    description: Atomic financial top-ups, deadlock-free P2P transfers, and transaction ledger queries (`isAuthenticated()`)
   - name: Admin Wallets
     description: Administrative wallet oversight, status locking/unlocking, and Envers audit trail (`ROLE_ADMIN`)
   - name: Admin Transactions
@@ -67,7 +67,7 @@ paths:
       summary: Get wallet details by ID
       description: |
         Retrieves wallet details by UUID. Enforces centralized **BOLA / IDOR** verification:
-        standard users (`ROLE_USER`) may only access their own wallet (`ownerSub == sub`), whereas administrators (`ROLE_ADMIN`) may inspect any wallet.
+        standard authenticated users (non-admin) may only access their own wallet (`ownerSub == sub`), whereas administrators (`ROLE_ADMIN`) may inspect any wallet.
         - **Token Bucket Cost**: $K = 1$
       operationId: getWalletById
       parameters:
@@ -252,7 +252,7 @@ paths:
       summary: Get single transaction details by ID
       description: |
         Retrieves details of a specific transaction. Enforces **BOLA / IDOR** protection:
-        standard users (`ROLE_USER`) must own either the `senderWalletId` or `recipientWalletId`. Administrators (`ROLE_ADMIN`) may view any transaction.
+        standard authenticated users (non-admin) must own either the `senderWalletId` or `recipientWalletId`. Administrators (`ROLE_ADMIN`) may view any transaction.
         - **Token Bucket Cost**: $K = 1$
       operationId: getTransactionById
       parameters:
@@ -441,7 +441,7 @@ components:
       bearerFormat: JWT
       description: |
         Stateless OAuth 2.0 / OIDC Access Token issued by Keycloak (`walletapp-realm`) and signed with `RS256`.
-        Must contain `sub` (UUID) and `realm_access.roles` (`ROLE_USER`, `ROLE_ADMIN`).
+        Must contain `sub` (UUID). Administrative endpoints additionally require `ROLE_ADMIN` in `realm_access.roles`.
 
   parameters:
     ResourceIdPathParam:

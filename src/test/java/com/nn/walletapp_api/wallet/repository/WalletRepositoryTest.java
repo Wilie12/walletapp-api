@@ -127,8 +127,10 @@ public class WalletRepositoryTest extends BaseIntegrationTest {
     void shouldIncrementVersionOnEntityMutation() {
         // given
         UUID ownerSub = UUID.randomUUID();
+        Instant creationTime = Instant.now(fixedClock);
+        Instant updateTime = creationTime.plusSeconds(120);
         Wallet initialWallet = walletRepository.saveAndFlush(
-                Wallet.createDefault(ownerSub, Instant.now(fixedClock))
+                Wallet.createDefault(ownerSub, creationTime)
         );
         UUID walletId = initialWallet.getId();
         Long initialVersion = initialWallet.getVersion();
@@ -136,13 +138,14 @@ public class WalletRepositoryTest extends BaseIntegrationTest {
         // when
         transactionTemplate.executeWithoutResult(status -> {
             Wallet managedWallet = walletRepository.findById(walletId).orElseThrow();
-            managedWallet.credit(new BigDecimal("150.0000"));
+            managedWallet.credit(new BigDecimal("150.0000"), updateTime);
         });
 
         // then
         Wallet updatedWallet = walletRepository.findById(walletId).orElseThrow();
         assertThat(updatedWallet.getVersion()).isEqualTo(initialVersion + 1);
         assertThat(updatedWallet.getBalance()).isEqualByComparingTo(new BigDecimal("150.0000"));
+        assertThat(updatedWallet.getUpdatedAt()).isEqualTo(updateTime);
     }
 
     @Test

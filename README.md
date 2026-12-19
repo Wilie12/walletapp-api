@@ -26,20 +26,19 @@ The project addresses common security and concurrency challenges in financial we
 
 The complete OpenAPI 3.1.0 specification is located in [`openapi.yaml`](./openapi.yaml) and can be imported directly into Postman or OWASP ZAP. All error responses follow the RFC 7807 (`application/problem+json`) standard.
 
-| Method  | Path                                | Access                     | Cost ($K$) | Description                                                              |
-|:--------|:------------------------------------|:---------------------------|:----------:|:-------------------------------------------------------------------------|
-| `GET`   | `/api/v1/wallets/me`                | `ROLE_USER`                |     1      | Retrieves or lazily provisions the user's default wallet (`0.0000 PLN`). |
-| `GET`   | `/api/v1/wallets/{id}`              | `ROLE_USER` / `ROLE_ADMIN` |     1      | Returns wallet details (enforces ownership check for standard users).    |
-| `PATCH` | `/api/v1/wallets/{id}`              | `ROLE_USER`                |     1      | Updates wallet label (ignores unmapped JSON fields).                     |
-| `POST`  | `/api/v1/transactions/top-up`       | `ROLE_USER`                |     5      | Credits an active wallet (requires `Idempotency-Key` header).            |
-| `POST`  | `/api/v1/transactions/transfer`     | `ROLE_USER`                |     5      | Executes an atomic P2P transfer (requires `Idempotency-Key` header).     |
-| `GET`   | `/api/v1/transactions`              | `ROLE_USER`                |     1      | Paginated transaction history for the authenticated user.                |
-| `GET`   | `/api/v1/transactions/{id}`         | `ROLE_USER` / `ROLE_ADMIN` |     1      | Returns transaction details if the user is a sender/recipient or admin.  |
-| `GET`   | `/api/v1/admin/wallets`             | `ROLE_ADMIN`               |     1      | Paginated list of all user wallets.                                      |
-| `PATCH` | `/api/v1/admin/wallets/{id}/status` | `ROLE_ADMIN`               |     2      | Locks (`LOCKED`) or unlocks (`ACTIVE`) a wallet.                         |
-| `GET`   | `/api/v1/admin/wallets/{id}/audit`  | `ROLE_ADMIN`               |     1      | Returns the Hibernate Envers revision history for a wallet.              |
-| `GET`   | `/api/v1/admin/transactions`        | `ROLE_ADMIN`               |     1      | Paginated global ledger of all transactions.                             |
-
+| Method  | Path                                | Access                                | Cost ($K$) | Description                                                              |
+|:--------|:------------------------------------|:--------------------------------------|:----------:|:-------------------------------------------------------------------------|
+| `GET`   | `/api/v1/wallets/me`                | `Authenticated`                       |     1      | Retrieves or lazily provisions the user's default wallet (`0.0000 PLN`). |
+| `GET`   | `/api/v1/wallets/{id}`              | `Authenticated (Owner / ROLE_ADMIN)`  |     1      | Returns wallet details (enforces ownership check for standard users).    |
+| `PATCH` | `/api/v1/wallets/{id}`              | `Authenticated (Owner)`               |     1      | Updates wallet label (ignores unmapped JSON fields).                     |
+| `POST`  | `/api/v1/transactions/top-up`       | `Authenticated (Owner)`               |     5      | Credits an active wallet (requires `Idempotency-Key` header).            |
+| `POST`  | `/api/v1/transactions/transfer`     | `Authenticated (Sender Owner)`        |     5      | Executes an atomic P2P transfer (requires `Idempotency-Key` header).     |
+| `GET`   | `/api/v1/transactions`              | `Authenticated`                       |     1      | Paginated transaction history for the authenticated user.                |
+| `GET`   | `/api/v1/transactions/{id}`         | `Authenticated (Participant / ADMIN)` |     1      | Returns transaction details if the user is a sender/recipient or admin.  |
+| `GET`   | `/api/v1/admin/wallets`             | `ROLE_ADMIN`                          |     1      | Paginated list of all user wallets.                                      |
+| `PATCH` | `/api/v1/admin/wallets/{id}/status` | `ROLE_ADMIN`                          |     2      | Locks (`LOCKED`) or unlocks (`ACTIVE`) a wallet.                         |
+| `GET`   | `/api/v1/admin/wallets/{id}/audit`  | `ROLE_ADMIN`                          |     1      | Returns the Hibernate Envers revision history for a wallet.              |
+| `GET`   | `/api/v1/admin/transactions`        | `ROLE_ADMIN`                          |     1      | Paginated global ledger of all transactions.                             |
 ## Getting Started
 
 ### Prerequisites
