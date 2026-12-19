@@ -91,24 +91,4 @@ docker run --rm --network host \
   -r zap-dast-report.html
 ```
 
-## Performance Benchmarking
-
-To reproduce the performance overhead measurements across the three security configurations analyzed in the thesis:
-
-- **Variant A (Unauthenticated baseline, rate limiting disabled)**:
-  ```bash
-  SPRING_PROFILES_ACTIVE=benchmark APP_SECURITY_RATE_LIMIT_ENABLED=false docker compose up -d walletapp-api
-  ```
-  Target: `GET http://localhost:8080/api/v1/benchmark/baseline`
-
-- **Variant B (RS256 JWT verification enabled, rate limiting disabled)**:
-  ```bash
-  APP_SECURITY_RATE_LIMIT_ENABLED=false docker compose up -d walletapp-api
-  ```
-  Target: `GET http://localhost:8080/api/v1/wallets/me`
-
-- **Variant C (Full stack: RS256 JWT + ownership check + Bucket4j enabled)**:
-  ```bash
-  APP_SECURITY_RATE_LIMIT_ENABLED=true APP_SECURITY_RATE_LIMIT_CAPACITY=10000 APP_SECURITY_RATE_LIMIT_REFILL_TOKENS=10000 docker compose up -d walletapp-api
-  ```
-  Target: `GET http://localhost:8080/api/v1/wallets/me`
+> **Note:** A standalone [k6](https://k6.io/) load-testing script is available in [`benchmark.js`](./benchmark.js) for measuring API latency and throughput overhead across security configurations.
